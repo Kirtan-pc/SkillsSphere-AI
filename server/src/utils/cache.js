@@ -1,6 +1,11 @@
 class SimpleCache {
-  constructor() {
+  /**
+   * @param {Object} [options]
+   * @param {number} [options.maxSize=0] - Maximum number of entries. 0 = unlimited.
+   */
+  constructor(options = {}) {
     this.cache = new Map();
+    this.maxSize = options.maxSize || 0;
   }
 
   /**
@@ -12,6 +17,42 @@ class SimpleCache {
   set(key, value, ttlSeconds) {
     const expiresAt = Date.now() + ttlSeconds * 1000;
     this.cache.set(key, { value, expiresAt });
+
+    if (this.maxSize > 0 && this.cache.size > this.maxSize) {
+      this._evict();
+    }
+  }
+
+  /**
+   * Evict the entry with the earliest expiresAt when over the size limit.
+   * Expired entries are removed first.
+   */
+  _evict() {
+    if (this.maxSize <= 0) return;
+
+    while (this.cache.size > this.maxSize) {
+      let oldestKey = null;
+      let oldestExpiry = Infinity;
+      const now = Date.now();
+
+      for (const [key, item] of this.cache) {
+        if (now > item.expiresAt) {
+          this.cache.delete(key);
+          if (this.cache.size <= this.maxSize) return;
+          continue;
+        }
+        if (item.expiresAt < oldestExpiry) {
+          oldestExpiry = item.expiresAt;
+          oldestKey = key;
+        }
+      }
+
+      if (oldestKey !== null) {
+        this.cache.delete(oldestKey);
+      } else {
+        break;
+      }
+    }
   }
 
   /**

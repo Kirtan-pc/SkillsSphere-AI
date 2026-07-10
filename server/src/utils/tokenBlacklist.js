@@ -7,6 +7,7 @@ import logger from "./logger.js";
  */
 
 const blacklist = new Map();
+const MAX_BLACKLIST_SIZE = 50000;
 const CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
 
 export const blacklistToken = async (jti, exp) => {
@@ -27,6 +28,26 @@ export const blacklistToken = async (jti, exp) => {
   
   // Fallback
   blacklist.set(jti, exp);
+
+  if (blacklist.size > MAX_BLACKLIST_SIZE) {
+    let oldest = null;
+    let oldestKey = null;
+    const now = Math.floor(Date.now() / 1000);
+    for (const [key, expiry] of blacklist) {
+      if (expiry <= now) {
+        blacklist.delete(key);
+        if (blacklist.size <= MAX_BLACKLIST_SIZE) break;
+        continue;
+      }
+      if (oldest === null || expiry < oldest) {
+        oldest = expiry;
+        oldestKey = key;
+      }
+    }
+    if (blacklist.size > MAX_BLACKLIST_SIZE && oldestKey !== null) {
+      blacklist.delete(oldestKey);
+    }
+  }
 };
 
 export const isTokenBlacklisted = async (jti) => {

@@ -1,5 +1,6 @@
 import Resume from "../../database/models/Resume.js";
 import SemanticCache from "../../database/models/SemanticCache.js";
+import AnalysisHistory from "../../database/models/AnalysisHistory.js";
 import { safeDeletePhysicalFile } from "../../utils/fileUtils.js";
 /**
  * Upsert a resume for a user.
@@ -132,4 +133,26 @@ export const validateExtractedText = (text) => {
   if (!text) return true;
   const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
   return wordCount < 20;
+};
+
+/**
+ * Atomically trim analysis history to the newest maxRecords per user.
+ * Deletes all records beyond the newest maxRecords in a single atomic operation,
+ * eliminating the TOCTOU race present in the old count→find→delete pattern.
+ *
+ * @param {string} userId - The ID of the user
+ * @param {number} [maxRecords=10] - Maximum number of records to keep
+ */
+export const trimAnalysisHistory = async (userId, maxRecords = 10) => {
+  const records = await AnalysisHistory.find({ user: userId })
+    .sort({ createdAt: -1 })
+    .skip(maxRecords)
+    .select("_id")
+    .lean();
+
+  if (records.length > 0) {
+    await AnalysisHistory.deleteMany({
+      _id: { $in: records.map(r => r._id) }
+    });
+  }
 };

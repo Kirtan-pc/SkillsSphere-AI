@@ -234,20 +234,7 @@ export const analyzeResume = asyncHandler(async (req, res, next) => {
       });
 
       // Clean up: Limit history to last 10 versions to prevent bloat
-      const historyCount = await AnalysisHistory.countDocuments({ user: req.user._id });
-      if (historyCount > 10) {
-        const surplus = historyCount - 10;
-        const oldestRecords = await AnalysisHistory.find({ user: req.user._id })
-          .sort({ createdAt: 1 })
-          .limit(surplus)
-          .select("_id");
-
-        if (oldestRecords.length > 0) {
-          await AnalysisHistory.deleteMany({
-            _id: { $in: oldestRecords.map(r => r._id) }
-          });
-        }
-      }
+      await resumeService.trimAnalysisHistory(req.user._id);
 
       logger.debug(`ResumeAnalysis (cache hit) completed in ${Date.now() - t0ResumeAnalysis}ms`);
 
@@ -338,21 +325,8 @@ export const analyzeResume = asyncHandler(async (req, res, next) => {
       }
     });
 
-    // Clean up: Limit history to last 10 versions to prevent bloat (Optimized with direct deletion)
-    const historyCount = await AnalysisHistory.countDocuments({ user: req.user._id });
-    if (historyCount > 10) {
-      const surplus = historyCount - 10;
-      const oldestRecords = await AnalysisHistory.find({ user: req.user._id })
-        .sort({ createdAt: 1 })
-        .limit(surplus)
-        .select("_id");
-
-      if (oldestRecords.length > 0) {
-        await AnalysisHistory.deleteMany({
-          _id: { $in: oldestRecords.map(r => r._id) }
-        });
-      }
-    }
+    // Clean up: Limit history to last 10 versions to prevent bloat
+    await resumeService.trimAnalysisHistory(req.user._id);
 
     logger.debug(`ResumeAnalysis (cache hit) completed in ${Date.now() - t0ResumeAnalysis}ms`);
 

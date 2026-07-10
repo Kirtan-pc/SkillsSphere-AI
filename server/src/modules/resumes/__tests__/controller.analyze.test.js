@@ -19,6 +19,11 @@ mock.method(AnalysisHistory, "create", async () => ({}));
 mock.method(AnalysisHistory, "countDocuments", async () => 0);
 mock.method(AnalysisHistory, "find", () => ({
   sort: () => ({
+    skip: () => ({
+      select: () => ({
+        lean: async () => []
+      })
+    }),
     limit: () => ({
       select: async () => []
     })

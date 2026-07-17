@@ -102,49 +102,48 @@ test("updateQuestionBookmark - rejects missing sessions and unknown questions", 
 
 test("getBookmarkedQuestions - returns flattened bookmarked answers", async () => {
   const secondQuestionId = new mongoose.Types.ObjectId("64f1f77bcf86cd7994390d04");
-  const sessions = [
+  const aggregateResult = [
     {
-      _id: sessionId,
+      sessionId,
       topic: "react",
       difficulty: "medium",
       status: "completed",
       overallScore: 82,
       createdAt: new Date("2026-06-01T10:00:00.000Z"),
       completedAt: new Date("2026-06-01T10:30:00.000Z"),
-      answers: [
-        {
-          questionId,
-          questionText: "What are React hooks?",
-          transcript: "Hooks share stateful logic.",
-          bookmarked: true,
-          scores: { technical: 80 },
-        },
-        {
-          questionId: secondQuestionId,
-          questionText: "What is JSX?",
-          bookmarked: false,
-        },
-      ],
+      questionId,
+      questionText: "What are React hooks?",
+      scores: { technical: 80 },
+      concepts: { expected: [], detected: [], missed: [] },
+      bookmarked: true,
+    },
+    {
+      sessionId,
+      topic: "react",
+      difficulty: "medium",
+      status: "completed",
+      overallScore: 82,
+      createdAt: new Date("2026-06-01T10:00:00.000Z"),
+      completedAt: new Date("2026-06-01T10:30:00.000Z"),
+      questionId: secondQuestionId,
+      questionText: "What is JSX?",
+      scores: {},
+      concepts: { expected: [], detected: [], missed: [] },
+      bookmarked: false,
     },
   ];
 
-  const findMock = mock.method(InterviewSession, "find", (query) => {
-    assert.equal(query.userId, userId);
-    assert.equal(query["answers.bookmarked"], true);
-    return {
-      select: () => ({
-        sort: () => ({
-          limit: () => ({
-            lean: async () => sessions,
-          }),
-        }),
-      }),
-    };
+  const aggregateMock = mock.method(InterviewSession, "aggregate", async (pipeline) => {
+    assert.ok(Array.isArray(pipeline));
+    const firstStage = pipeline[0];
+    assert.ok(firstStage.$match);
+    assert.equal(firstStage.$match.userId.toString(), userId.toString());
+    return aggregateResult.filter((r) => r.bookmarked);
   });
 
   const bookmarks = await getBookmarkedQuestions(userId);
 
-  assert.equal(findMock.mock.callCount(), 1);
+  assert.equal(aggregateMock.mock.callCount(), 1);
   assert.equal(bookmarks.length, 1);
   assert.equal(bookmarks[0].questionText, "What are React hooks?");
   assert.equal(bookmarks[0].topic, "react");

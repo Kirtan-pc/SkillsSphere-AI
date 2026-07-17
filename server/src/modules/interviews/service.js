@@ -605,35 +605,40 @@ export const updateQuestionBookmark = async ({
   };
 };
 
-export const getBookmarkedQuestions = async (userId) => {
-  const sessions = await InterviewSession.find({
-    userId,
-    "answers.bookmarked": true,
-  })
-    .select("topic difficulty status overallScore createdAt completedAt answers")
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .lean();
+export const getBookmarkedQuestions = async (userId, options = {}) => {
+  const { cursor, limit = 50 } = options;
 
-  return sessions.flatMap((session) =>
-    (session.answers || [])
-      .filter((answer) => answer.bookmarked)
-      .map((answer) => ({
-        sessionId: session._id,
-        topic: session.topic,
-        difficulty: session.difficulty,
-        status: session.status,
-        overallScore: session.overallScore,
-        createdAt: session.createdAt,
-        completedAt: session.completedAt,
-        questionId: answer.questionId,
-        questionText: answer.questionText,
-        transcript: answer.transcript,
-        scores: answer.scores,
-        concepts: answer.concepts,
-        bookmarked: true,
-      })),
-  );
+  const pipeline = [
+    { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+    { $unwind: "$answers" },
+    { $match: { "answers.bookmarked": true } },
+    {
+      $project: {
+        sessionId: "$_id",
+        topic: 1,
+        difficulty: 1,
+        status: 1,
+        overallScore: 1,
+        createdAt: 1,
+        completedAt: 1,
+        questionId: "$answers.questionId",
+        questionText: "$answers.questionText",
+        scores: "$answers.scores",
+        concepts: "$answers.concepts",
+        bookmarked: "$answers.bookmarked",
+        _id: 0,
+      },
+    },
+    { $sort: { createdAt: -1 } },
+  ];
+
+  if (cursor) {
+    pipeline.push({ $match: { createdAt: { $lt: new Date(cursor) } } });
+  }
+
+  pipeline.push({ $limit: limit });
+
+  return InterviewSession.aggregate(pipeline);
 };
 
 /**

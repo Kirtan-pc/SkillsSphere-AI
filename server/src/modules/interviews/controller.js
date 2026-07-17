@@ -207,11 +207,20 @@ export const bookmarkQuestion = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const getInterviewBookmarks = asyncHandler(async (req, res) => {
-  const bookmarks = await getBookmarkedQuestions(req.user._id);
+  const { cursor, limit } = req.query;
+  const bookmarks = await getBookmarkedQuestions(req.user._id, {
+    cursor,
+    limit: Math.min(parseInt(limit, 10) || 50, 100),
+  });
+
+  const nextCursor = bookmarks.length > 0
+    ? bookmarks[bookmarks.length - 1].createdAt.toISOString()
+    : null;
 
   res.status(200).json({
     success: true,
     data: bookmarks,
+    nextCursor,
   });
 });
 

@@ -5,6 +5,20 @@ import { transcribeAudioStream } from "../../integrations/aiInterviewService.js"
 
 import logger from "../../utils/logger.js";
 
+const MAX_TEXT_LENGTH = 5 * 1024;
+
+const stripHtml = (str) => str.replace(/<[^>]*>/g, "");
+
+const validateSocketText = (value, label) => {
+  if (typeof value !== "string") {
+    return `${label} must be a string`;
+  }
+  if (value.length > MAX_TEXT_LENGTH) {
+    return `${label} exceeds maximum length of ${MAX_TEXT_LENGTH} characters`;
+  }
+  return null;
+};
+
 export function initInterviewSockets(io) {
   io.on("connection", (socket) => {
     // Join an active interview session as Candidate, Conductor, or Observer
@@ -75,25 +89,36 @@ export function initInterviewSockets(io) {
     // Real-time answer streaming (optional, e.g. for live code/text)
     socket.on("interview-typing", ({ sessionId, text }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
-      socket.to(sessionId).emit("interview-typing", { text });
+      const error = validateSocketText(text, "text");
+      if (error) {
+        socket.emit("error", { message: error });
+        return;
+      }
+      socket.to(sessionId).emit("interview-typing", { text: stripHtml(text) });
     });
 
     // Private notes for observers
     socket.on("save-private-note", ({ sessionId, note }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
-      // In a full implementation, you would save this to a notes collection
-      // For now, we acknowledge success
+      const error = validateSocketText(note, "note");
+      if (error) {
+        socket.emit("error", { message: error });
+        return;
+      }
       socket.emit("private-note-saved", { success: true, timestamp: Date.now() });
     });
 
     // Observer/Conductor leaves feedback
     socket.on("submit-live-feedback", ({ sessionId, feedback }) => {
        if (!socket.data || socket.data.sessionId !== sessionId) return;
-       // Only broadcast to other observers/conductors, not candidate
-       // Or broadcast to room, but frontend handles who sees it
+       const error = validateSocketText(feedback, "feedback");
+       if (error) {
+         socket.emit("error", { message: error });
+         return;
+       }
        socket.to(sessionId).emit("live-feedback-received", {
          sender: socket.data.user,
-         feedback,
+         feedback: stripHtml(feedback),
          timestamp: Date.now()
        });
     });

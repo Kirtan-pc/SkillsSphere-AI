@@ -5,6 +5,24 @@ import { transcribeAudioStream } from "../../integrations/aiInterviewService.js"
 
 import logger from "../../utils/logger.js";
 
+const ACTIVITY_TOUCH_THROTTLE_MS = 60_000;
+
+const touchSessionActivity = async (socket) => {
+  const now = Date.now();
+  if (socket.data._lastActivityTouch && (now - socket.data._lastActivityTouch) < ACTIVITY_TOUCH_THROTTLE_MS) {
+    return;
+  }
+  socket.data._lastActivityTouch = now;
+  try {
+    await InterviewSession.updateOne(
+      { _id: socket.data.sessionId },
+      { $set: { lastActivityAt: new Date() } }
+    );
+  } catch (err) {
+    logger.error("Failed to update session lastActivityAt", err);
+  }
+};
+
 export function initInterviewSockets(io) {
   io.on("connection", (socket) => {
     // Join an active interview session as Candidate, Conductor, or Observer
@@ -75,6 +93,7 @@ export function initInterviewSockets(io) {
     // Real-time answer streaming (optional, e.g. for live code/text)
     socket.on("interview-typing", ({ sessionId, text }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
+      touchSessionActivity(socket);
       socket.to(sessionId).emit("interview-typing", { text });
     });
 
@@ -126,8 +145,10 @@ export function initInterviewSockets(io) {
     });
 
     // Real-time audio streaming
-    socket.on("start-audio-stream", ({ sessionId }) => {
+    socket.on("start-audio-stream", async ({ sessionId }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
+
+      await touchSessionActivity(socket);
 
       try {
         const pyWs = transcribeAudioStream();
@@ -156,14 +177,16 @@ export function initInterviewSockets(io) {
 
     socket.on("audio-chunk", ({ sessionId, chunk }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
+      touchSessionActivity(socket);
       const pyWs = socket.data.pyWs;
       if (pyWs && pyWs.readyState === 1 /* OPEN */) {
         pyWs.send(chunk);
       }
     });
 
-    socket.on("end-audio-stream", ({ sessionId }) => {
+    socket.on("end-audio-stream", async ({ sessionId }) => {
       if (!socket.data || socket.data.sessionId !== sessionId) return;
+      await touchSessionActivity(socket);
       const pyWs = socket.data.pyWs;
       if (pyWs && pyWs.readyState === 1 /* OPEN */) {
         pyWs.send("STOP");

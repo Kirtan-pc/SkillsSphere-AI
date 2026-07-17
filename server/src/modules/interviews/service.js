@@ -1154,16 +1154,24 @@ export const generateSessionPdf = async (sessionId, userId) => {
   return pdfBuffer;
 };
 
+const getStaleSessionTimeoutMs = () => {
+  const minutes = parseInt(process.env.INTERVIEW_STALE_SESSION_TIMEOUT_MINUTES, 10);
+  return Number.isSafeInteger(minutes) && minutes > 0
+    ? minutes * 60 * 1000
+    : 120 * 60 * 1000;
+};
+
 /**
  * Background task to clean up stale interview sessions.
- * Finds sessions that have been in_progress for more than 2 hours with no activity
- * and marks them as abandoned. Also cleans up pendingSubmissions map.
+ * Finds sessions that have been in_progress past the timeout (default 2h, configurable
+ * via INTERVIEW_STALE_SESSION_TIMEOUT_MINUTES) with no activity and marks them as
+ * abandoned. Also cleans up pendingSubmissions map.
  */
 export const cleanupStaleInterviewSessions = async () => {
   try {
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const staleCutoff = new Date(Date.now() - getStaleSessionTimeoutMs());
     const result = await InterviewSession.updateMany(
-      { status: "in_progress", lastActivityAt: { $lt: twoHoursAgo } },
+      { status: "in_progress", lastActivityAt: { $lt: staleCutoff } },
       { $set: { status: "abandoned" } }
     );
     if (result.modifiedCount > 0) {

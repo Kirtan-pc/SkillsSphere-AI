@@ -874,8 +874,18 @@ export const addTutorFeedback = async (sessionId, tutorId, { tutorOverallScore, 
  * @returns {Promise<Buffer>} Raw PDF bytes ready to stream as an attachment.
  */
 export const generateSessionPdf = async (sessionId, userId) => {
-  const CACHE_KEY = `pdf:interview:${sessionId}`;
+  const CACHE_KEY = `pdf:interview:${sessionId}:${userId}`;
   const CACHE_TTL_SECONDS = 600; // 10 minutes
+
+  // --- Ownership check (must happen BEFORE any cache read) ---
+  const session = await InterviewSession.findOne({
+    _id: sessionId,
+    userId,
+  }).lean();
+
+  if (!session) {
+    throw new AppError("Interview session not found", 404);
+  }
 
   // --- Cache hit ---
   if (redisClient?.isReady) {
@@ -887,16 +897,6 @@ export const generateSessionPdf = async (sessionId, userId) => {
     } catch {
       // Redis unavailable — fall through to generate fresh
     }
-  }
-
-  // --- Ownership check ---
-  const session = await InterviewSession.findOne({
-    _id: sessionId,
-    userId,
-  }).lean();
-
-  if (!session) {
-    throw new AppError("Interview session not found", 404);
   }
 
   // --- Build PDF ---

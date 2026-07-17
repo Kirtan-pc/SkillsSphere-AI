@@ -328,8 +328,8 @@ export const findOrCreateGoogleUser = async ({ email, name, picture, role = "stu
 };
 
 // Exchange a one-time auth code for a JWT
-export const exchangeAuthCodeForToken = async (code) => {
-  const userId = await consumeAuthCode(code);
+export const exchangeAuthCodeForToken = async (code, ipAddress) => {
+  const userId = await consumeAuthCode(code, ipAddress);
   if (!userId) return null;
 
   const user = await User.findById(userId);

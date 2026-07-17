@@ -503,7 +503,7 @@ export const googleOAuthCallback = asyncHandler(async (req, res, next) => {
   }
 
   // Generate a short-lived one-time auth code (never expose JWT in URL)
-  const authCode = await generateAuthCode(user._id.toString());
+  const authCode = await generateAuthCode(user._id.toString(), req.ip);
 
   res.redirect(`${callbackUrl}?code=${authCode}`);
 });
@@ -515,7 +515,7 @@ export const exchangeOAuthCode = asyncHandler(async (req, res, next) => {
     return next(new AppError("Authorization code is required", 400));
   }
 
-  const result = await exchangeAuthCodeForToken(code);
+  const result = await exchangeAuthCodeForToken(code, req.ip);
   if (!result) {
     return next(new AppError("Invalid or expired authorization code", 401));
   }

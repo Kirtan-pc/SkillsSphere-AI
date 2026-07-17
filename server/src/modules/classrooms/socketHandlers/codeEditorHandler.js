@@ -78,6 +78,13 @@ const emitExecutionResult = (io, roomId, socket, result) => {
   });
 };
 
+const DEFAULT_MAX_YJS_PAYLOAD_BYTES = 16 * 1024;
+
+const getMaxYjsPayloadBytes = () => {
+  const value = Number(process.env.MAX_YJS_PAYLOAD_BYTES);
+  return Number.isSafeInteger(value) && value > 0 ? value : DEFAULT_MAX_YJS_PAYLOAD_BYTES;
+};
+
 export default function registerCodeEditorHandler(io, socket) {
   // Code change event
   socket.on("code-change", async ({ roomId, code }) => {
@@ -111,8 +118,20 @@ export default function registerCodeEditorHandler(io, socket) {
       });
       return;
     }
-    
-    // Broadcast the raw Uint8Array/Array payload to all other clients in the room
+
+    if (!Buffer.isBuffer(update)) {
+      socket.emit("error", { message: "yjs-update payload must be binary data" });
+      return;
+    }
+
+    const maxBytes = getMaxYjsPayloadBytes();
+    if (update.length > maxBytes) {
+      socket.emit("error", {
+        message: `yjs-update payload exceeds maximum allowed size (${maxBytes} bytes)`,
+      });
+      return;
+    }
+
     socket.to(roomId).emit("yjs-update", { update });
   });
 

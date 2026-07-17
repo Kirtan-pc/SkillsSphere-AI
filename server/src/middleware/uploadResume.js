@@ -2,6 +2,7 @@ import multer from "multer";
 import fs from "fs";
 import fsPromises from "fs/promises";
 import path from "path";
+import crypto from "crypto";
 import AppError from "../utils/AppError.js";
 import { fileURLToPath } from "url";
 import { validateResumeBufferSignatureSync } from "../utils/validateFileSignature.js";
@@ -92,7 +93,7 @@ export const removeUploadedFile = async (filePath) => {
 /**
  * Generates a collision-resistant, sanitized filename for disk storage.
  * * @param {string} originalName - The original filename from the user
- * @returns {string} Sanitized filename prefixed with a timestamp
+ * @returns {string} Sanitized filename prefixed with a UUID
  */
 const buildStoredFilename = (originalName) => {
   const safeOriginalName = path.basename(originalName);
@@ -103,7 +104,7 @@ const buildStoredFilename = (originalName) => {
     .replace(/\s+/g, "-")
     .replace(/[^a-zA-Z0-9-]/g, ""); 
     
-  return `${Date.now()}-${name}${ext}`;
+  return `${crypto.randomUUID()}-${name}${ext}`;
 };
 
 /**

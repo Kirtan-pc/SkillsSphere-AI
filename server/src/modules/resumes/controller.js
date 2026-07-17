@@ -119,10 +119,10 @@ export const uploadResume = asyncHandler(async (req, res, next) => {
     },
   });
 
-  // Build signed file URL for the uploaded resume
+  // Build signed file URL for the uploaded resume (bound to this user)
   const resumePath = `/api/files/resumes/${req.file.filename}`;
   const expiresAt = Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60); // 7 days from now
-  const signedUrl = buildSignedFileUrl({ path: resumePath, expiresAt });
+  const signedUrl = buildSignedFileUrl({ path: resumePath, expiresAt, extra: req.user._id.toString() });
   
   res.status(200).json({
     success: true,

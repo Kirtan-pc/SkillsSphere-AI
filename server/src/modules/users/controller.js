@@ -224,8 +224,8 @@ export const onboardUser = asyncHandler(async (req, res, next) => {
 
   const accessLevel = (role === "recruiter" || role === "tutor") ? "pending" : "full";
 
-  const updatedUser = await User.findByIdAndUpdate(
-    req.user._id,
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: req.user._id, isOnboarded: false },
     { 
       name: name.trim(),
       role: role,
@@ -236,7 +236,7 @@ export const onboardUser = asyncHandler(async (req, res, next) => {
   ).select("-password -__v");
 
   if (!updatedUser) {
-    return next(new AppError("User not found", 404));
+    return next(new AppError("User has already completed onboarding", 409));
   }
 
   res.status(200).json({

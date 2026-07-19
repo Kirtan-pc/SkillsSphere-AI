@@ -6,6 +6,7 @@ logger = logging.getLogger("qdrant")
 
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_PORT", 6333))
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
 
 _client = None
 _is_mock = False
@@ -19,8 +20,18 @@ def get_qdrant_client():
         return _client, _is_mock
 
     try:
-        # Try connecting to the live Qdrant container
-        _client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, timeout=3.0)
+        # Try connecting to the live Qdrant container or cloud
+        if QDRANT_API_KEY:
+            _client = QdrantClient(
+                host=QDRANT_HOST, 
+                port=QDRANT_PORT, 
+                api_key=QDRANT_API_KEY,
+                https=True if QDRANT_PORT == 443 else False,
+                timeout=10.0
+            )
+        else:
+            _client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, timeout=3.0)
+            
         # Test connection by listing collections
         _client.get_collections()
         _is_mock = False

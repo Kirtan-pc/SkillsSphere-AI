@@ -384,3 +384,22 @@ export const getLearningPlan = asyncHandler(async (req, res) => {
     throw err;
   }
 });
+
+/**
+ * @desc    Export interview session results as a PDF
+ * @route   GET /api/interviews/sessions/:id/export
+ * @access  Private
+ */
+export const exportSessionPdf = asyncHandler(async (req, res) => {
+  const pdfBuffer = await generateSessionPdf(req.params.id, req.user._id);
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename=interview-results-${req.params.id}.pdf`
+  );
+  res.setHeader("Content-Length", pdfBuffer.length);
+  
+  res.status(200).send(pdfBuffer);
+});
+

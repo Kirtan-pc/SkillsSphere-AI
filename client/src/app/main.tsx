@@ -30,7 +30,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <Provider store={store}>
       <ThemeProvider>
-        {/* @ts-expect-error TODO: Fix pervasive types */}
+        {/* @ts-expect-error React Router DOM v6 future prop is not in type definitions yet */}
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <TopLoadingBar />
           <ToastProvider>

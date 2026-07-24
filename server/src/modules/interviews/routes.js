@@ -28,6 +28,7 @@ import {
   submitAnswer,
   submitTutorFeedback,
   exportSessionPdf,
+  getLearningPlan,
 } from "./controller.js";
 
 const router = express.Router();

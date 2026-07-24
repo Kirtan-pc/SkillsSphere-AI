@@ -1,7 +1,6 @@
 import InterviewSession from "../../database/models/InterviewSession.js";
 import LearningProgress from "../../database/models/LearningProgress.js";
 import { processAnswerSubmission } from "./service.js";
-import { transcribeAudioStream } from "../../integrations/aiInterviewService.js";
 
 import logger from "../../utils/logger.js";
 
@@ -150,49 +149,17 @@ export function initInterviewSockets(io) {
       }
     });
 
-    // Real-time audio streaming
+    // Real-time audio streaming (Disabled: Hugging Face ZeroGPU requires standard API calls)
     socket.on("start-audio-stream", ({ sessionId }) => {
-      if (!socket.data || socket.data.sessionId !== sessionId) return;
-
-      try {
-        const pyWs = transcribeAudioStream();
-        socket.data.pyWs = pyWs;
-
-        pyWs.on("message", (data) => {
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.transcript !== undefined) {
-              socket.emit("live-transcript", { transcript: parsed.transcript });
-            } else if (parsed.error) {
-              logger.error("Python WS Error:", parsed.error);
-            }
-          } catch (err) {
-            logger.error("Failed to parse Python WS message", err);
-          }
-        });
-
-        pyWs.on("error", (err) => {
-          logger.error("Python WS Connection Error:", err);
-        });
-      } catch (error) {
-        logger.error("Failed to start audio stream", error);
-      }
+      logger.warn("Audio streaming is disabled. Using standard API calls instead.");
     });
 
     socket.on("audio-chunk", ({ sessionId, chunk }) => {
-      if (!socket.data || socket.data.sessionId !== sessionId) return;
-      const pyWs = socket.data.pyWs;
-      if (pyWs && pyWs.readyState === 1 /* OPEN */) {
-        pyWs.send(chunk);
-      }
+      // Disabled
     });
 
     socket.on("end-audio-stream", ({ sessionId }) => {
-      if (!socket.data || socket.data.sessionId !== sessionId) return;
-      const pyWs = socket.data.pyWs;
-      if (pyWs && pyWs.readyState === 1 /* OPEN */) {
-        pyWs.send("STOP");
-      }
+      // Disabled
     });
 
     socket.on("disconnect", () => {

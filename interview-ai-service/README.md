@@ -1,3 +1,14 @@
+---
+title: SkillsSphere Interview AI
+emoji: 🎤
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 4.36.1
+app_file: app.py
+pinned: false
+---
+
 # Interview AI Service
 
 Python AI microservice for the SkillsSphere AI Interview Engine. Handles speech-to-text transcription and answer evaluation using NLP and semantic similarity.

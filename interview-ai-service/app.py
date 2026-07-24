@@ -1,9 +1,28 @@
+import asyncio
 import gradio as gr
 import spaces
 from routers.transcription import transcribe_audio
-from routers.evaluation import evaluate_answer
+from routers.evaluation import evaluate_answer, EvaluationRequest
 from routers.recommendations import recommend_learning
 from routers.interview import generate_questions
+
+
+def _run_async(coro):
+    """Run an async FastAPI route handler to completion from a sync Gradio worker.
+
+    Gradio invokes these `fn` callbacks on a worker thread that has no running
+    event loop, so a fresh loop via ``asyncio.run`` is safe here.
+    """
+    return asyncio.run(coro)
+
+
+def _to_dict(result):
+    """Serialize a Pydantic response model (v2) into a JSON-serializable dict."""
+    if hasattr(result, "model_dump"):
+        return result.model_dump()
+    if hasattr(result, "dict"):
+        return result.dict()
+    return result
 
 # We must use pure Gradio for ZeroGPU. 
 # HF's Gradio runner ONLY exposes Gradio APIs (not raw FastAPI routes).
@@ -41,7 +60,13 @@ with gr.Blocks() as demo:
     # Inputs: transcript (str), expected_answer (str), expected_concepts (list of str)
     def api_evaluate(transcript, expected_answer, expected_concepts):
         try:
-            return evaluate_answer(transcript, expected_answer, expected_concepts)
+            request = EvaluationRequest(
+                transcript=transcript or "",
+                expectedAnswer=expected_answer or "",
+                expectedConcepts=expected_concepts or [],
+            )
+            result = _run_async(evaluate_answer(request))
+            return _to_dict(result)
         except Exception as e:
             return {"error": str(e)}
             

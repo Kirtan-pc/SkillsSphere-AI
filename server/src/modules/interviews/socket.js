@@ -1,7 +1,6 @@
 import InterviewSession from "../../database/models/InterviewSession.js";
 import LearningProgress from "../../database/models/LearningProgress.js";
 import { processAnswerSubmission } from "./service.js";
-import { transcribeAudioStream } from "../../integrations/aiInterviewService.js";
 
 import logger from "../../utils/logger.js";
 

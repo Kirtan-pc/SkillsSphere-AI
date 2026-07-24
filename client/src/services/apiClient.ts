@@ -9,8 +9,12 @@ const toUrl = (path) => {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) return path;
   if (typeof path !== "string") return path;
-  if (!path.startsWith("/")) return path;
-  return `${baseUrl}${path}`;
+  
+  // Ensure we don't create double slashes if baseUrl has a trailing slash
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  
+  return `${normalizedBase}${normalizedPath}`;
 };
 
 const isPlainObject = (value) => {

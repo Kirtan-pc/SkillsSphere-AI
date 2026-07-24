@@ -53,3 +53,8 @@ DESIGN.md
 COMPLETION_CHECKLIST.md
 FILES_SUMMARY.md
 VISUAL_SUMMARY.md
+
+# RAG Infrastructure untracked files
+RAG_PROGRESS.md
+qdrant_data/
+qdrant_storage/
